@@ -1,32 +1,60 @@
-# React + Vite
+# Royal Airplanes
 
-## Environment setup
+Marketing site for Royal Airplanes — a Jaipur-based RC aviation venture. Built with React 19, Vite 7, Tailwind CSS v4 and Supabase (optional CMS).
 
-Copy `.env.example` to `.env.local` and fill in your Supabase project values:
+## Commands
 
 ```bash
-cp .env.example .env.local
+npm install
+npm run dev      # local development
+npm run lint     # ESLint
+npm run build    # production build to dist/
+npm run preview  # preview the production build
 ```
+
+## Routes
+
+| Route | Description |
+| --- | --- |
+| `/` | Home — hero slider, categories, featured fleet, gallery preview |
+| `/planes` | Fleet listing with URL-synced filters, search, sort and quick view |
+| `/planes/:slug` | Product detail. Numeric IDs and UUIDs redirect to the canonical slug |
+| `/gallery` | Filterable gallery with keyboard-accessible lightbox |
+| `/about` | Story, values and founder |
+| `/contact` | Enquiry form that opens WhatsApp or email; `?product=` prefills the model |
+| `/admin` | Password-protected CMS for products, gallery and slider (noindex) |
+
+Buying is by enquiry — there is no cart or checkout.
+
+## Environment
+
+Copy `.env.example` to `.env.local` and fill in the values:
 
 | Variable | Description |
 | --- | --- |
 | `VITE_SUPABASE_URL` | Supabase project URL (Project Settings → API) |
 | `VITE_SUPABASE_ANON_KEY` | Supabase anon/public key |
 | `VITE_ADMIN_PASSWORD` | Password for the `/admin` panel |
+| `VITE_SITE_URL` | Canonical origin used by SEO tags (defaults to `https://www.royalairplanes.com`) |
 
-Without the Supabase variables, the public site falls back to the bundled static content and the admin panel shows a configuration notice instead of crashing. Restart the dev server after changing `.env.local`.
+Without the Supabase variables the public site uses the bundled static content and the admin panel shows a configuration notice instead of crashing. Restart the dev server after changing `.env.local`.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Supabase
 
-Currently, two official plugins are available:
+Run [`SUPABASE_SETUP.sql`](./SUPABASE_SETUP.sql) in the Supabase SQL editor. It creates the three tables, adds the revamp columns (`slug`, `brand`, `build_type`, `availability`, `featured`, gallery `alt`/`category`) and sets read policies for the public site.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The admin panel authenticates with a client-side password and writes with the anon key — fine for a small content site, but not production-grade security. Move writes behind Supabase Auth and a server-side function before opening the admin panel to a wider team.
 
-## React Compiler
+## Theme
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Light, dark and system modes are supported. The inline script in `index.html` applies the saved mode before paint to avoid a flash, and the toggle lives in the navbar and admin header. Design tokens are defined in `src/index.css`; use the semantic Tailwind colours (`bg-canvas`, `bg-surface`, `text-ink`, `text-muted`, `border-line`, `text-accent-text`, …) instead of literal colours so every screen works in both modes.
 
-## Expanding the ESLint configuration
+## Content placeholders
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The revamp intentionally does not invent business facts. Replace these when the real details are available:
+
+- Full street address (currently “Jaipur, Rajasthan, India”)
+- Social media links (not present yet)
+- Founder photo (currently a model image)
+- Unique long-form descriptions for each product (short descriptions are in `src/lib/normalize.js`)
+- Confirm the “Pandora” brand naming and the XFly/hero slide links

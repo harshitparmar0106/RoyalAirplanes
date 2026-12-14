@@ -1,108 +1,111 @@
-import { useState } from "react";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatPrice } from '../lib/format';
+import { groupSpecs } from '../lib/specLabels';
+import Modal from './ui/Modal';
+import SmartImage from './ui/SmartImage';
+import Badge, { StockBadge } from './ui/Badge';
+import Button from './ui/Button';
 
-const ProductModal = ({ product, onClose }) => {
+export default function ProductModal({ product, onClose }) {
   const [currentImage, setCurrentImage] = useState(0);
-  const images = Array.isArray(product.image) ? product.image : [product.image];
-
-  const nextImage = () =>
-    setCurrentImage((prev) => (prev + 1) % images.length);
-  const prevImage = () =>
-    setCurrentImage((prev) => (prev - 1 + images.length) % images.length);
+  const images = product.images.length > 0 ? product.images : [''];
+  const specs = groupSpecs(product.specs).flatMap((group) => group.items).slice(0, 6);
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-hide border border-slate-700 shadow-2xl relative">
-        {/* Image Carousel */}
-        <div className="relative w-full h-80 md:h-96 lg:h-[420px] rounded-t-3xl overflow-hidden">
-          <img
-            src={images[currentImage]}
-            alt={product.name}
-            className="w-full h-full object-contain transition-all duration-500"
-          />
-
-          {/* Close Button */}
-          <button
-            onClick={onClose}
-            className="absolute top-5 right-5 bg-black/50 backdrop-blur-md text-white p-2 rounded-full hover:bg-black/70 transition"
-          >
-            <X className="w-6 h-6" />
-          </button>
-
-          {/* Image Navigation Arrows */}
+    <Modal title={product.name} description={`${product.brand} · ${product.category}`} onClose={onClose} size="xl">
+      <div className="grid gap-8 p-6 md:grid-cols-2 md:p-8">
+        <div>
+          <div className="relative overflow-hidden rounded-2xl bg-stage">
+            <SmartImage
+              src={images[currentImage]}
+              alt={`${product.name}, view ${currentImage + 1}`}
+              className="aspect-[4/3] w-full"
+              imgClassName="object-contain p-4"
+              eager
+            />
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setCurrentImage((index) => (index - 1 + images.length) % images.length)}
+                  aria-label="Previous product image"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white hover:bg-black/65"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentImage((index) => (index + 1) % images.length)}
+                  aria-label="Next product image"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white hover:bg-black/65"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            )}
+          </div>
           {images.length > 1 && (
-            <>
-              <button
-                onClick={prevImage}
-                className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white p-2 rounded-full transition"
-              >
-                <ChevronLeft className="w-6 h-6" />
-              </button>
-              <button
-                onClick={nextImage}
-                className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white p-2 rounded-full transition"
-              >
-                <ChevronRight className="w-6 h-6" />
-              </button>
-            </>
-          )}
-
-          {/* Image Indicators */}
-          {images.length > 1 && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">
-              {images.map((_, index) => (
-                <div
-                  key={index}
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+              {images.map((image, index) => (
+                <button
+                  key={`${image}-${index}`}
+                  type="button"
                   onClick={() => setCurrentImage(index)}
-                  className={`w-3 h-3 rounded-full cursor-pointer transition-all ${
-                    currentImage === index
-                      ? "bg-cyan-500 scale-125"
-                      : "bg-gray-400/50 hover:bg-gray-500/70"
+                  aria-label={`Show image ${index + 1}`}
+                  aria-pressed={currentImage === index}
+                  className={`h-16 w-20 shrink-0 overflow-hidden rounded-lg border bg-stage ${
+                    currentImage === index ? 'border-accent' : 'border-line'
                   }`}
-                />
+                >
+                  <SmartImage src={image} alt="" className="h-full w-full" imgClassName="object-contain p-1" />
+                </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* Product Details */}
-        <div className="p-8">
-          <h2 className="text-xl md:text-3xl font-bold text-blue-900 mb-2">
-            {product.name}
-          </h2>
-          <p className="text-blue-700 text-xl font-semibold mb-6 bg-slate-200 rounded-3xl max-w-fit px-4 py-2">
-            {typeof product.price === 'number' ? `₹${product.price.toLocaleString()}` : product.price}
-          </p>
-
-          <h3 className="text-xl md:text-2xl font-bold text-black mb-6 flex items-center">
-            <div className="w-1 h-8 bg-cyan-500 mr-4 rounded-full" />
-            Technical Specifications
-          </h3>
-
-          <div className="grid grid-cols-2 gap-6 mb-8">
-            {Object.entries(product.specs || {}).map(([key, value]) => (
-              <div
-                key={key}
-                className="bg-linear-to-br from-slate-100/50 to-slate-300/30 rounded-xl p-4 border border-slate-300/60"
-              >
-                <p className="text-slate-600 text-sm capitalize mb-1">
-                  {key.replace(/([A-Z])/g, " $1")}
-                </p>
-                <p className="text-black text-lg font-semibold">{value}</p>
-              </div>
-            ))}
+        <div className="flex flex-col">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="accent">{product.category}</Badge>
+            {product.buildType && <Badge tone="secondary">{product.buildType}</Badge>}
+            <StockBadge availability={product.availability} />
           </div>
 
-          <button
-            className="w-full bg-linear-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white py-4 rounded-xl font-semibold text-lg transition-all duration-300 shadow-lg hover:shadow-cyan-500/50"
-          >
-            <NavLink to="/contact">Inquire About This Product</NavLink>
-          </button>
+          <p className="mt-4 text-3xl font-bold text-ink">
+            {product.price === null ? 'Ask about availability' : formatPrice(product.price)}
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-muted">{product.description}</p>
+
+          {specs.length > 0 && (
+            <dl className="mt-5 grid grid-cols-2 gap-2">
+              {specs.map((spec) => (
+                <div key={spec.key} className="rounded-xl border border-line bg-surface-2 px-3 py-2">
+                  <dt className="text-[10px] uppercase tracking-wide text-muted">{spec.label}</dt>
+                  <dd className="mt-0.5 text-xs font-semibold text-ink">{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          <div className="mt-auto flex flex-col gap-2 pt-6 sm:flex-row">
+            <Button as={Link} to={`/planes/${product.slug}`} onClick={onClose} className="flex-1">
+              View full details
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button
+              as={Link}
+              to={`/contact?product=${product.slug}`}
+              onClick={onClose}
+              variant="outline"
+              className="flex-1"
+            >
+              Enquire
+            </Button>
+          </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
-};
-
-export default ProductModal;
+}

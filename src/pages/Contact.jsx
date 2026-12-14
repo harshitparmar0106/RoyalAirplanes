@@ -1,145 +1,246 @@
-import { useState, useEffect } from "react";
-import { Mail, MessageCircleMore} from "lucide-react";
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Mail, MapPin, MessageCircle, Phone, Send } from 'lucide-react';
+import { useProducts } from '../lib/hooks';
+import Seo from '../components/Seo';
+import PageHeader from '../components/ui/PageHeader';
+import { Input, Textarea } from '../components/ui/Field';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import SmartImage from '../components/ui/SmartImage';
 
-export default function ContactPage() {
+const EMPTY_FORM = { name: '', email: '', phone: '', message: '' };
+
+function validate(form) {
+  const errors = {};
+  if (!form.name.trim()) errors.name = 'Please tell us your name.';
+  if (!form.email.trim()) {
+    errors.email = 'Please add an email address.';
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    errors.email = 'Please enter a valid email address.';
+  }
+  if (!form.message.trim()) errors.message = 'Please add a short message.';
+  return errors;
+}
+
+export default function Contact() {
+  const [searchParams] = useSearchParams();
+  const { products } = useProducts();
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [errors, setErrors] = useState({});
+  const [status, setStatus] = useState('');
+
+  const product = useMemo(() => {
+    const key = searchParams.get('product');
+    if (!key) return null;
+    return products.find((item) => item.slug === key || item.id === key) ?? null;
+  }, [products, searchParams]);
+
   useEffect(() => {
-    document.title = "Contact Us | Royal Airplanes - Get in Touch for RC Aircraft Queries";
-  }, []);
+    if (!product) return;
+    setForm((current) => ({
+      ...current,
+      message:
+        current.message ||
+        `Hi Royal Airplanes, I would like to know more about the ${product.name} and what I need to fly it.`,
+    }));
+  }, [product]);
 
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    message: "",
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log(formData);
-    // You can integrate your email API / backend call here
+  const setField = (field, value) => {
+    setForm((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
-  return (
-    <section className="min-h-screen pt-34 md:pt-54 bg-linear-to-br from-white via-blue-50 to-blue-200 text-white py-20 px-6 flex justify-center items-center">
-      <div className="max-w-6xl w-full grid md:grid-cols-2 gap-12">
-        {/* Left - Info Section */}
-        <div className="flex flex-col justify-center space-y-4">
-          <h1 className="text-3xl md:text-5xl font-bold mb-6 text-transparent bg-clip-text bg-linear-to-r from-cyan-400 to-blue-800">
-            Get In Touch with
-          </h1>
-          <span className="text-3xl md:text-5xl font-bold mb-6 text-transparent bg-clip-text bg-linear-to-r from-cyan-400 to-blue-800">
-            The Royal Airplanes
-          </span>
-          <p className="text-slate-600 text-lg leading-relaxed">
-            Whether you have a question about our fleet, pricing, or need
-            support, our team is ready to help you take off!
-          </p>
-          <p className="text-white px-4 py-2 text-lg leading-relaxed bg-linear-to-r from-cyan-400 to-blue-400 rounded-lg">
-            If you want to purchase any Models from our collection, please mail us on <span className="text-blue-800">royalairplanes@gmail.com </span>
-            <br />
-            Also you can whatsapp any query on <span className="text-blue-800">+91-9464394202</span>
-          </p>
+  const buildMessage = () => {
+    const lines = [
+      `Name: ${form.name}`,
+      `Email: ${form.email}`,
+      form.phone ? `Phone: ${form.phone}` : null,
+      product ? `Model: ${product.name}` : null,
+      '',
+      form.message,
+    ].filter(Boolean);
+    return lines.join('\n');
+  };
 
-          <div className="grid grid-cols-1 gap-6 text-slate-800 mt-8">
-            {/* <div className="flex items-center space-x-4">
-              <Phone className="w-6 h-6 text-cyan-400" />
-              <p>+91 94643 94202</p>
-            </div> */}
-            <div className="flex items-center space-x-4">
-              <Mail className="w-6 h-6 text-cyan-400" />
-              <p>royalairplanes@gmail.com</p>
-              <MessageCircleMore className="w-6 h-6 text-cyan-400"/>
-              <p>+91-9464394202</p>
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const nextErrors = validate(form);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      setStatus('');
+      return;
+    }
+
+    const href = `https://wa.me/919464394202?text=${encodeURIComponent(buildMessage())}`;
+    window.open(href, '_blank', 'noopener,noreferrer');
+    setStatus('WhatsApp is opening in a new tab. You can also send the same message by email below.');
+  };
+
+  const mailto = `mailto:royalairplanes@gmail.com?subject=${encodeURIComponent(
+    product ? `Enquiry: ${product.name}` : 'Royal Airplanes enquiry',
+  )}&body=${encodeURIComponent(buildMessage())}`;
+
+  return (
+    <>
+      <Seo
+        title="Contact Us"
+        description="Contact Royal Airplanes for RC model advice, availability, pricing and support. Reach us on WhatsApp, phone or email."
+        path="/contact"
+      />
+      <PageHeader
+        eyebrow="Talk to us"
+        title="Get in touch"
+        description="Questions about a model, batteries, radio gear or your first flight? Send us a message and we will help you work it out."
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Contact' }]}
+      />
+
+      <section className="py-12 md:py-16">
+        <div className="container-page grid gap-10 lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="space-y-5">
+            <div className="rounded-panel border border-line bg-surface p-6">
+              <h2 className="font-display text-2xl font-semibold text-ink">Direct channels</h2>
+              <ul className="mt-5 space-y-4 text-sm">
+                <li>
+                  <a href="tel:+919464394202" className="flex items-start gap-3 text-muted hover:text-ink">
+                    <Phone className="mt-0.5 h-5 w-5 text-accent-text" aria-hidden="true" />
+                    <span>
+                      <span className="block font-semibold text-ink">Call us</span>
+                      +91 94643 94202
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://wa.me/919464394202"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-3 text-muted hover:text-ink"
+                  >
+                    <MessageCircle className="mt-0.5 h-5 w-5 text-accent-text" aria-hidden="true" />
+                    <span>
+                      <span className="block font-semibold text-ink">WhatsApp</span>
+                      Fastest way to reach us
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="mailto:royalairplanes@gmail.com" className="flex items-start gap-3 text-muted hover:text-ink">
+                    <Mail className="mt-0.5 h-5 w-5 text-accent-text" aria-hidden="true" />
+                    <span>
+                      <span className="block font-semibold text-ink">Email</span>
+                      royalairplanes@gmail.com
+                    </span>
+                  </a>
+                </li>
+                <li className="flex items-start gap-3 text-muted">
+                  <MapPin className="mt-0.5 h-5 w-5 text-accent-text" aria-hidden="true" />
+                  <span>
+                    <span className="block font-semibold text-ink">Based in</span>
+                    Jaipur, Rajasthan, India
+                  </span>
+                </li>
+              </ul>
             </div>
-            {/* <div className="flex items-center space-x-4">
-              <MapPin className="w-6 h-6 text-cyan-400" />
-              <p>
-                Royal Airplanes Pvt. Ltd. ,
-                <br /> C-24 Sethi Colony Vikas Marg <br /> Jaipur,
-                Rajasthan,India, 302004
+
+            {product && (
+              <div className="rounded-panel border border-accent/30 bg-accent/5 p-5">
+                <p className="eyebrow text-accent-text">Enquiring about</p>
+                <div className="mt-3 flex items-center gap-4">
+                  <SmartImage
+                    src={product.images[0]}
+                    alt={product.name}
+                    className="h-20 w-24 shrink-0 rounded-xl bg-stage"
+                    imgClassName="object-contain p-1.5"
+                  />
+                  <div>
+                    <Badge tone="accent">{product.category}</Badge>
+                    <p className="mt-2 line-clamp-2 text-sm font-semibold text-ink">{product.name}</p>
+                    <Link to={`/planes/${product.slug}`} className="mt-1 inline-block text-xs font-semibold text-secondary">
+                      View model
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-panel border border-line bg-surface-2/60 p-6 text-sm leading-relaxed text-muted">
+              <p className="font-semibold text-ink">Before you write</p>
+              <p className="mt-2">
+                Tell us your experience level, where you plan to fly and whether you already own a
+                transmitter. That helps us recommend the right model and electronics.
               </p>
-            </div> */}
+            </div>
+          </div>
+
+          <div className="rounded-panel border border-line bg-surface p-6 md:p-8">
+            <h2 className="font-display text-3xl font-semibold text-ink">Send an enquiry</h2>
+            <p className="mt-2 text-sm text-muted">
+              This form opens WhatsApp with your message ready to send. You can also use the email
+              option after filling it in.
+            </p>
+
+            <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-5">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Input
+                  label="Name"
+                  value={form.name}
+                  onChange={(event) => setField('name', event.target.value)}
+                  error={errors.name}
+                  autoComplete="name"
+                  placeholder="Your name"
+                />
+                <Input
+                  label="Email"
+                  type="email"
+                  value={form.email}
+                  onChange={(event) => setField('email', event.target.value)}
+                  error={errors.email}
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                />
+              </div>
+              <Input
+                label="Phone (optional)"
+                type="tel"
+                value={form.phone}
+                onChange={(event) => setField('phone', event.target.value)}
+                autoComplete="tel"
+                placeholder="+91 XXXXX XXXXX"
+              />
+              <Textarea
+                label="Message"
+                value={form.message}
+                onChange={(event) => setField('message', event.target.value)}
+                error={errors.message}
+                rows={6}
+                placeholder="Tell us what you are looking for, where you fly and what gear you already have."
+              />
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Button type="submit" className="flex-1">
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                  Send on WhatsApp
+                </Button>
+                <Button as="a" href={mailto} variant="outline" className="flex-1">
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  Send by email
+                </Button>
+              </div>
+            </form>
+
+            {status && (
+              <div
+                role="status"
+                className="mt-5 flex items-start gap-2 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-ink"
+              >
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+                {status}
+              </div>
+            )}
           </div>
         </div>
-
-        {/* Right - Form Section */}
-        <div className="bg-white/10 backdrop-blur-xl rounded-3xl border border-slate-700 p-8 shadow-2xl">
-          <h2 className="text-3xl font-bold mb-8 text-center text-black">
-            Contact Us
-          </h2>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-slate-500 mb-2 font-medium">
-                Name
-              </label>
-              <input
-                type="text"
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
-                className="w-full bg-white border border-slate-700 placeholder:text-slate-400 rounded-xl px-4 py-3 text-black focus:border-cyan-500 focus:outline-none transition-all"
-                placeholder="Your name"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-slate-500 mb-2 font-medium">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) =>
-                    setFormData({ ...formData, email: e.target.value })
-                  }
-                  className="w-full bg-white border border-slate-700 placeholder:text-slate-400 rounded-xl px-4 py-3 text-black focus:border-cyan-500 focus:outline-none transition-all"
-                  placeholder="your@email.com"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-500 mb-2 font-medium">
-                  Phone
-                </label>
-                <input
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) =>
-                    setFormData({ ...formData, phone: e.target.value })
-                  }
-                  className="w-full bg-white border border-slate-700 placeholder:text-slate-400 rounded-xl px-4 py-3 text-black focus:border-cyan-500 focus:outline-none transition-all"
-                  placeholder="+91 XXXXX XXXXX"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-slate-500 mb-2 font-medium">
-                Message
-              </label>
-              <textarea
-                value={formData.message}
-                onChange={(e) =>
-                  setFormData({ ...formData, message: e.target.value })
-                }
-                rows="4"
-                className="w-full bg-white border border-slate-700 rounded-xl px-4 py-3 text-black focus:border-cyan-500 focus:outline-none transition-all resize-none"
-                placeholder="Tell us about your requirements..."
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-linear-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white py-4 rounded-xl font-semibold text-lg transition-all duration-300 shadow-lg hover:shadow-cyan-500/40"
-            >
-              Send Message
-            </button>
-          </form>
-        </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

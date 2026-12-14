@@ -1,47 +1,36 @@
-import React from "react";
-import Home from "./components/Home";
-import Products from "./pages/Products";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Gallery from "./pages/Gallery";
-import NoPage from "./pages/NoPage";
-import Navbar from "./components/Navbar";
-import ViewProduct from "./components/ViewProduct";
-import Footer from "./components/Footer";
-import { Routes, Route, useLocation } from "react-router-dom";
-import ScrollToTop from "./components/ScrollToTop";
-import AdminRoute from "./admin/AdminRoute";
-import { Analytics } from "@vercel/analytics/react";
+import { lazy, Suspense } from 'react';
+import { Routes, Route } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
+import PublicLayout from './components/layout/PublicLayout';
+import RouteFallback from './components/RouteFallback';
 
-const App = () => {
-  const location = useLocation();
-  const isAdmin = location.pathname.startsWith("/admin");
+const Home = lazy(() => import('./components/Home'));
+const Products = lazy(() => import('./pages/Products'));
+const ViewProduct = lazy(() => import('./components/ViewProduct'));
+const Gallery = lazy(() => import('./pages/Gallery'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const NoPage = lazy(() => import('./pages/NoPage'));
+const AdminRoute = lazy(() => import('./admin/AdminRoute'));
 
-  if (isAdmin) {
-    return (
+const isLocalhost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
+
+export default function App() {
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      {!isLocalhost && <Analytics />}
       <Routes>
+        <Route element={<PublicLayout />}>
+          <Route index element={<Home />} />
+          <Route path="/planes" element={<Products />} />
+          <Route path="/planes/:slug" element={<ViewProduct />} />
+          <Route path="/gallery" element={<Gallery />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="*" element={<NoPage />} />
+        </Route>
         <Route path="/admin/*" element={<AdminRoute />} />
       </Routes>
-    );
-  }
-
-  return (
-    <div className="bg-linear-to-br from-white via-blue-50 to-blue-200 min-h-screen font-sans relative">
-      <ScrollToTop />
-      <Analytics />
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/planes" element={<Products />} />
-        <Route path="/planes/:id" element={<ViewProduct />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="/gallery" element={<Gallery />} />
-        <Route path="*" element={<NoPage />} />
-      </Routes>
-      <Footer />
-    </div>
+    </Suspense>
   );
-};
-
-export default App;
+}

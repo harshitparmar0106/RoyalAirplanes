@@ -1,121 +1,114 @@
-import React from "react";
-import { NavLink } from "react-router-dom";
-import { Phone, Mail, MapPin } from "lucide-react";
-import logo from "../assets/logo.png";
+import { Link } from 'react-router-dom';
+import { Mail, MessageCircle, Phone, Plane } from 'lucide-react';
+import logo from '../assets/logo.png';
+import { CATEGORY_ORDER, categoryLabel } from '../lib/format';
 
-
-
-
-const Footer = () => {
+export default function Footer() {
   return (
-    <footer className="bg-[#0C1C2C] text-slate-300 py-16 px-6 relative overflow-hidden">
-      {/* Gradient Overlays */}
-      <div className="absolute top-0 right-0 w-72 h-72 bg-amber-400/10 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-cyan-400/10 rounded-full blur-3xl"></div>
-
-      {/* Content */}
-      <div className="relative z-10 max-w-6xl mx-auto grid md:grid-cols-3 gap-10">
-        {/* Brand Section */}
-        <div>
-          <img
-            src={logo}
-            alt="Royal Airplanes Logo"
-            className="w-32 mb-4"
-          />
-          <p className="text-slate-400 text-sm leading-relaxed">
-            At{" "}
-            <span className="text-amber-400 font-semibold">
-              Royal Airplanes
-            </span>
-            , we share your passion for flight — bringing high-quality, tested
-            RC planes to enthusiasts across India.
+    <footer className="border-t border-line bg-surface">
+      <div className="container-page grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4">
+        <div className="max-w-sm">
+          <div className="flex items-center gap-3">
+            <img src={logo} alt="Royal Airplanes" className="h-12 w-12 object-contain" />
+            <div>
+              <p className="font-display text-xl font-semibold text-ink">The Royal Airplanes</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted">
+                by Sanjana Singh Chauhan
+              </p>
+            </div>
+          </div>
+          <p className="mt-5 text-sm leading-relaxed text-muted">
+            High-quality, tested RC aircraft for enthusiasts across India. We share your passion for
+            flight and help you choose the right model.
           </p>
         </div>
 
-        {/* Contact Section */}
         <div>
-          <h3 className="text-xl font-semibold text-amber-400 mb-4">
-            Get in Touch
-          </h3>
-          <p className="text-slate-400 mb-6">
-            Whether you have a question about our fleet, pricing, or need
-            support, our team is ready to help you take off!
-          </p>
-          <ul className="space-y-4">
-            <li className="flex items-center gap-3">
-              <Phone className="w-5 h-5 text-cyan-400" />
-              <a
-                href="tel:+919464394202"
-                className="hover:text-cyan-400 transition"
-              >
+          <h2 className="eyebrow text-accent-text">Explore</h2>
+          <ul className="mt-4 space-y-3 text-sm">
+            {[
+              { to: '/', label: 'Home' },
+              { to: '/planes', label: 'Our Fleet' },
+              { to: '/gallery', label: 'Gallery' },
+              { to: '/about', label: 'About Us' },
+              { to: '/contact', label: 'Contact' },
+            ].map((link) => (
+              <li key={link.to}>
+                <Link to={link.to} className="text-muted transition-colors hover:text-ink">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <h2 className="eyebrow text-accent-text">Categories</h2>
+          <ul className="mt-4 space-y-3 text-sm">
+            {CATEGORY_ORDER.map((category) => (
+              <li key={category}>
+                <Link
+                  to={`/planes?category=${category}`}
+                  className="text-muted transition-colors hover:text-ink"
+                >
+                  {categoryLabel(category, true)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <h2 className="eyebrow text-accent-text">Talk to us</h2>
+          <ul className="mt-4 space-y-3 text-sm">
+            <li>
+              <a href="tel:+919464394202" className="flex items-center gap-3 text-muted hover:text-ink">
+                <Phone className="h-4 w-4 text-secondary" aria-hidden="true" />
                 +91 94643 94202
               </a>
             </li>
-            <li className="flex items-center gap-3">
-              <Mail className="w-5 h-5 text-cyan-400" />
+            <li>
+              <a
+                href="https://wa.me/919464394202"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 text-muted hover:text-ink"
+              >
+                <MessageCircle className="h-4 w-4 text-secondary" aria-hidden="true" />
+                WhatsApp us
+              </a>
+            </li>
+            <li>
               <a
                 href="mailto:royalairplanes@gmail.com"
-                className="hover:text-cyan-400 transition"
+                className="flex items-center gap-3 text-muted hover:text-ink"
               >
+                <Mail className="h-4 w-4 text-secondary" aria-hidden="true" />
                 royalairplanes@gmail.com
               </a>
             </li>
-            {/* <li className="flex items-start gap-3">
-              <MapPin className="w-5 h-5 text-cyan-400 mt-1" />
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Royal Airplanes Pvt. Ltd.
-                <br />
-                C-24 Sethi Colony Vikas Marg
-                <br />
-                Jaipur, Rajasthan, India – 302004
-              </p>
-            </li> */}
           </ul>
-        </div>
-
-        {/* Quick Links (optional) */}
-        <div>
-          <h3 className="text-xl font-semibold text-amber-400 mb-4">
-            Quick Links
-          </h3>
-          <ul className="space-y-3">
-            <li>
-              <NavLink to="/" className="hover:text-cyan-400 transition">
-                Home
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/about" className="hover:text-cyan-400 transition">
-                About Us
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/planes" className="hover:text-cyan-400 transition">
-                Planes & Helis
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/gallery" className="hover:text-cyan-400 transition">
-                Gallery
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/contact" className="hover:text-cyan-400 transition">
-                Contact
-              </NavLink>
-            </li>
-          </ul>
+          <Link
+            to="/contact"
+            className="mt-6 inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-2"
+          >
+            <Plane className="h-3.5 w-3.5" aria-hidden="true" />
+            Enquire about a model
+          </Link>
         </div>
       </div>
 
-      {/* Bottom Line */}
-      <div className="relative z-10 mt-16 border-t border-slate-700 pt-8 text-center text-sm text-slate-500">
-        © {new Date().getFullYear()}{" "}
-        <span className="text-amber-400 font-semibold">The Royal Airplanes</span>.
-        All rights reserved.
+      <div className="border-t border-line">
+        <div className="container-page flex flex-col items-center justify-between gap-3 py-5 text-xs text-muted sm:flex-row">
+          <p>© {new Date().getFullYear()} The Royal Airplanes. All rights reserved.</p>
+          <div className="flex items-center gap-5">
+            <span>Jaipur, India</span>
+            <Link to="/admin" className="transition-colors hover:text-ink">
+              Admin
+            </Link>
+          </div>
+        </div>
       </div>
     </footer>
   );
-};
-
-export default Footer;
+}

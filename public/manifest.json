@@ -1,15 +1,22 @@
 {
   "name": "Royal Airplanes",
   "short_name": "RoyalAirplanes",
+  "description": "Premium RC aircraft, jets, gliders and helicopters in India.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#111111",
-  "theme_color": "#111111",
+  "background_color": "#F7F4EE",
+  "theme_color": "#F7F4EE",
   "icons": [
     {
       "src": "/logo.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml"
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo_32x32.jpg",
+      "sizes": "32x32",
+      "type": "image/jpeg"
     }
   ]
 }

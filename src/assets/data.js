@@ -41,6 +41,7 @@ import scorpion from "../assets/ScorpionV2.webp";
 export const products = [
   {
     id: 1,
+    slug: "rc-era-c129-v2-helicopter",
     name: "RC ERA C129 V2 4CH RC Helicopter with Altitude Hold, 6-Axis Gyro & 3D Flip",
     image: [rcEraC129V2Img, rcEraC129V2Img2],
     category: "helicopter",
@@ -62,7 +63,8 @@ export const products = [
   },
   {
     id: 2,
-    name: "FMS 1220mm Ranger V3 EP PNP RC Plane with Reflex V3(Red/Green/Yellow selectable)",
+    slug: "fms-1220mm-ranger-v3",
+    name: "FMS 1220mm Ranger V3 EP PNP RC Plane with Reflex V3 (Red/Green/Yellow selectable)",
     image: [fmsRangerGreenImg, fmsRangerRedImg, fmsRangerYellowImg],
     category: "airplane",
     price: 24999, // add price if known
@@ -89,7 +91,8 @@ export const products = [
   },
   {
     id: 3,
-    name: "FMS EDF Jet 90mm Avanti PNP 18th Annniversary Edition",
+    slug: "fms-90mm-avanti-edf-jet",
+    name: "FMS EDF Jet 90mm Avanti PNP 18th Anniversary Edition",
     image: [fmsEDF90_2, fmsEDF90],
     category: "jet",
     price: 61999, // add price if known
@@ -112,6 +115,7 @@ export const products = [
   },
   {
     id: 4,
+    slug: "fms-1700mm-pa-18-super-cub",
     name: "FMS 1700mm PA-18 Super Club V2 RTF/PNP",
     image: [fms1700SuperClub, fms1700SuperClubWater],
     category: "airplane",
@@ -139,7 +143,8 @@ export const products = [
   },
   {
     id: 5,
-    name: "FMS EDF Jet 70mm viper V2 PNP 15th Anniversary Edition",
+    slug: "fms-70mm-viper-v2",
+    name: "FMS EDF Jet 70mm Viper V2 PNP 15th Anniversary Edition",
     image: [fmsEdf70, fmsEdf70_2],
     category: "jet",
     price: 54999, // add price if known
@@ -165,6 +170,7 @@ export const products = [
   },
   {
     id: 6,
+    slug: "fms-2300mm-fox-v2-glider",
     name: "FMS 2300mm FOX V2 Glider PNP",
     image: [fmsFoxGlider, fmsFoxGlider2],
     category: "glider",
@@ -182,6 +188,7 @@ export const products = [
   },
   {
     id: 7,
+    slug: "dynam-primo-bigfoot-1450mm",
     name: "Dynam Primo RC Beginner Trainer Red STOL Bigfoot 4S 1450mm w/flaps",
     image: [dynamoPrimo, dynamoPrimo2],
     category: "airplane",
@@ -209,6 +216,7 @@ export const products = [
   },
   {
     id: 8,
+    slug: "dynam-dnc-2-beaver-seaplane",
     name: "Dynam DNC-2 Beaver V2 Red 4s Sea/Land RC Seaplane 1.5m w/Flap Plus Floats & Rubber Wheel",
     image: [dynamDNC, dynamDNC2],
     category: "airplane",
@@ -237,7 +245,8 @@ export const products = [
   },
   {
     id: 9,
-    name: "Dynam Tiger Moth DH. 82 V2 1300mm 4s RC Biplane",
+    slug: "dynam-tiger-moth-dh82",
+    name: "Dynam Tiger Moth DH.82 V2 1300mm 4s RC Biplane",
     image: [dynamTiger, dynamTiger2],
     category: "airplane",
     price: 33999, // add price if known
@@ -268,6 +277,7 @@ export const products = [
   },
   {
     id: 10,
+    slug: "arrows-1300mm-bigfoot",
     name: "Arrows 1300mm BigFoot(PNP RC Plane) Installed vector flight stabilization system",
     image: [arrowBigfoot, arrowBigfoot2],
     category: "airplane",
@@ -295,6 +305,7 @@ export const products = [
   },
   {
     id: 11,
+    slug: "kootai-510mm-maule",
     name: "Kootai 510mm Maule EPP Brushless Motor RTF Plane with 2,4Ghz 4-Channel Transmitter and Radio System",
     image: [kootai, kootai2],
     category: "airplane",
@@ -322,7 +333,8 @@ export const products = [
   },
   {
     id: 12,
-    name: "Arrows RC Husky Ultimate 1800mm(6s) with Vector flight stablization system PNP RC Plane",
+    slug: "arrows-husky-ultimate-1800mm",
+    name: "Arrows RC Husky Ultimate 1800mm(6s) with Vector flight stabilization system PNP RC Plane",
     image: [arrowHusky, arrowHusky2],
     category: "airplane",
     price: 43999, // add price if known
@@ -353,6 +365,7 @@ export const products = [
   },
   {
     id: 13,
+    slug: "arrows-mig-29-edf",
     name: "Arrows Mig-29 2×64mm EDF Jet PNP",
     image: [mig29_1, mig29_2],
     category: "jet",
@@ -383,6 +396,7 @@ export const products = [
   },
   {
     id: 14,
+    slug: "pandora-4-in-1-1400mm",
     name: "Pandora 4-in-1 Red 1400mm PNP",
     image: [pendora1, pendora2],
     category: "airplane",
@@ -401,7 +415,8 @@ export const products = [
   },
   {
     id: 15,
-    name: "LightWeight Foam Aircraft Stand",
+    slug: "foam-aircraft-stand",
+    name: "Lightweight Foam Aircraft Stand",
     image: [Aircraftstand1, AircraftStand2],
     category: "accessories",
     price:3999,
@@ -421,12 +436,16 @@ export const galleryData = [
     description:
       "The first powered flight by the Wright brothers — the historic beginning of aviation.",
     image: wrightbrthrs,
+    category: "historic",
+    alt: "The Wright Flyer, the first powered aircraft, in flight",
   },
   {
     title: "Spitfire Mk IX",
     description:
       "The legendary British fighter that turned the tide in the Battle of Britain.",
     image: spitfire,
+    category: "historic",
+    alt: "A Supermarine Spitfire Mk IX in flight",
   },
   {
     title: "Red Bull Air Race",
@@ -434,6 +453,8 @@ export const galleryData = [
       "Modern-day precision aerobatics — pilots push limits in high-speed obstacle races.",
     image:
       "https://img.rezdy.com/PRODUCT_IMAGE/33973/rezdy_ultimate_experience_matt_hall_red_bull_aerobatics_experience_air_race_2_lg.jpg",
+    category: "aerobatics",
+    alt: "An aerobatic plane flying through an air race gate",
   },
   {
     title: "Sukhoi Su-30MKI Cobra Maneuver",
@@ -441,6 +462,8 @@ export const galleryData = [
       "A signature Indian Air Force stunt — the Cobra maneuver shows extreme agility.",
     image:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/SU-30MKI-g4sp_-_edit_2%28clipped%29.jpg/800px-SU-30MKI-g4sp_-_edit_2%28clipped%29.jpg",
+    category: "modern",
+    alt: "An Indian Air Force Sukhoi Su-30MKI fighter jet",
   },
   {
     title: "Boeing 747 Jumbo Era",
@@ -448,6 +471,8 @@ export const galleryData = [
       "A symbol of global air travel revolution — the Queen of the Skies.",
     image:
       "https://www.hindustantimes.com/ht-img/img/2024/04/22/960x540/-p-Air-India-s--queen-of-the-sky--takes-off-from-M_1713813100835_1713822490305.jpg",
+    category: "modern",
+    alt: "A Boeing 747 taking off",
   },
   {
     title: "Formation Flying Display",
@@ -455,13 +480,36 @@ export const galleryData = [
       "Precision teamwork and trust — an art form mastered by elite fighter pilots.",
     image:
       "https://warwingsdaily.com/wp-content/uploads/2024/01/Surya-Kiran-1024x676.jpg",
+    category: "aerobatics",
+    alt: "Surya Kiran jets flying in formation",
   },
 ];
 
 export const sliderImages = [
-  scorpion,
-  ars300,
-  fmsEDF90,
-  fms1700SuperClub,
-  xflyImg
+  {
+    image: scorpion,
+    alt: "Scorpion V2 sport RC plane",
+    caption: "Scorpion V2 · sport flying",
+  },
+  {
+    image: ars300,
+    alt: "ARS300 aerobatic RC plane",
+    caption: "ARS300 · precision aerobatics",
+  },
+  {
+    image: fmsEDF90,
+    alt: "FMS 90mm EDF jet",
+    caption: "90mm EDF Jet · scale speed",
+  },
+  {
+    image: fms1700SuperClub,
+    alt: "FMS 1700mm PA-18 Super Cub",
+    caption: "PA-18 Super Cub · STOL flying",
+  },
+  {
+    image: xflyImg,
+    alt: "XFly 2100mm RC model",
+    caption: "XFly 2100mm · silent flight",
+  },
 ];
+

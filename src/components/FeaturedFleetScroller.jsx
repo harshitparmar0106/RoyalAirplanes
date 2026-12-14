@@ -1,82 +1,76 @@
-import { useRef, useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import ProductCard from './ProductCard';
 
-export default function FleetSection({ products }) {
+export default function FeaturedFleetScroller({ products, onQuickView }) {
   const scrollRef = useRef(null);
   const [showLeft, setShowLeft] = useState(false);
   const [showRight, setShowRight] = useState(true);
 
   const checkScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    const atStart = el.scrollLeft <= 10;
-    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 10;
-
-    setShowLeft(!atStart);
-    setShowRight(!atEnd);
-  };
-
-  const scroll = (direction) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const scrollAmount = el.clientWidth * 0.4;
-    el.scrollTo({
-      left: direction === "left" ? el.scrollLeft - scrollAmount : el.scrollLeft + scrollAmount,
-      behavior: "smooth",
-    });
+    const element = scrollRef.current;
+    if (!element) return;
+    setShowLeft(element.scrollLeft > 8);
+    setShowRight(element.scrollLeft + element.clientWidth < element.scrollWidth - 8);
   };
 
   useEffect(() => {
-    const el = scrollRef.current;
-    if (el) {
-      el.addEventListener("scroll", checkScroll);
-      checkScroll(); // initial check
-      return () => el.removeEventListener("scroll", checkScroll);
-    }
-  }, []);
+    const element = scrollRef.current;
+    if (!element) return undefined;
+    checkScroll();
+    element.addEventListener('scroll', checkScroll, { passive: true });
+    window.addEventListener('resize', checkScroll);
+    return () => {
+      element.removeEventListener('scroll', checkScroll);
+      window.removeEventListener('resize', checkScroll);
+    };
+  }, [products.length]);
+
+  const scroll = (direction) => {
+    const element = scrollRef.current;
+    if (!element) return;
+    element.scrollBy({
+      left: direction === 'left' ? -element.clientWidth * 0.7 : element.clientWidth * 0.7,
+      behavior: 'smooth',
+    });
+  };
 
   return (
-    <section className="mt-14 p-7 max-w-6xl mx-auto relative">
-      <h3 className="text-2xl font-bold text-blue-800 mb-6">Our Fantastic Fleet</h3>
-
-      {/* Left Button */}
-      {showLeft && (
-        <button
-          onClick={() => scroll("left")}
-          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 bg-blue-500/80 hover:bg-blue-600 text-white p-2 rounded-full shadow-lg transition-opacity duration-300 cursor-pointer"
-        >
-          <ChevronLeft size={24} />
-        </button>
-      )}
-
-      {/* Scroll Container */}
+    <div className="relative">
       <div
         ref={scrollRef}
-        className="flex flex-row gap-6 pb-3 scrollbar-thin  scrollbar-thumb-blue-300 scroll-smooth overflow-x-hidden"
+        className="scrollbar-hide flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4"
       >
-        {products.map((item, idx) => (
+        {products.map((product, index) => (
           <div
-            key={idx}
-            className="relative min-w-[340px] bg-white/70 backdrop-blur-lg rounded-xl shadow-lg p-4 transition hover:-translate-y-1 hover:scale-105 duration-300 flex flex-col gap-2 items-center"
+            key={product.id}
+            className="w-[82vw] shrink-0 snap-start sm:w-[340px] lg:w-[calc((100%-4rem)/3)]"
           >
-            <div className="mb-1 bg-white/50 rounded-md shadow-inner flex items-center justify-center">
-              <img src={item.image[0]} alt={item.name} className="w-64 h-48 object-contain" />
-            </div>
-            <div className="font-bold text-lg md:text-2xl text-blue-800">{item.name}</div>
+            <ProductCard product={product} onQuickView={onQuickView} eager={index < 2} />
           </div>
         ))}
       </div>
 
-      {/* Right Button */}
-      {showRight && (
+      <div className="mt-5 flex items-center justify-end gap-2">
         <button
-          onClick={() => scroll("right")}
-          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 bg-blue-500/80 hover:bg-blue-600 text-white p-2 rounded-full shadow-lg transition-opacity duration-300"
+          type="button"
+          onClick={() => scroll('left')}
+          disabled={!showLeft}
+          aria-label="Scroll fleet left"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-surface-2 disabled:opacity-35"
         >
-          <ChevronRight size={24} />
+          <ChevronLeft className="h-5 w-5" />
         </button>
-      )}
-    </section>
+        <button
+          type="button"
+          onClick={() => scroll('right')}
+          disabled={!showRight}
+          aria-label="Scroll fleet right"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-surface-2 disabled:opacity-35"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
   );
 }

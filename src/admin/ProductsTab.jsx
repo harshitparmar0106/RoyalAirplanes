@@ -1,28 +1,69 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  Package,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { slugify } from '../lib/format';
 import SupabaseNotice from './SupabaseNotice';
-import { Plus, Pencil, Trash2, X, Check, Loader2, Package, ChevronDown, ChevronUp } from 'lucide-react';
+import Toast from '../components/ui/Toast';
+import { Input, Select, Textarea } from '../components/ui/Field';
+import Button from '../components/ui/Button';
 
-const CATEGORIES = ['airplane', 'helicopter', 'jet', 'glider', 'accessories'];
+const CATEGORIES = [
+  { value: 'airplane', label: 'Airplane' },
+  { value: 'jet', label: 'Jet' },
+  { value: 'glider', label: 'Glider' },
+  { value: 'helicopter', label: 'Helicopter' },
+  { value: 'accessory', label: 'Accessory' },
+];
+
+const BUILD_TYPES = [
+  { value: '', label: 'Not specified' },
+  { value: 'RTF', label: 'RTF · Ready to fly' },
+  { value: 'PNP', label: 'PNP · Plug and play' },
+  { value: 'BNF', label: 'BNF · Bind and fly' },
+];
+
+const AVAILABILITY = [
+  { value: 'in_stock', label: 'In stock' },
+  { value: 'out_of_stock', label: 'Out of stock' },
+];
 
 const emptyProduct = {
   name: '',
+  slug: '',
+  brand: '',
   category: 'airplane',
   price: '',
+  buildType: '',
+  availability: 'in_stock',
+  featured: false,
   images: [''],
   description: '',
   specs: {},
 };
 
+const textField =
+  'w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-secondary focus:outline-none';
+
 function SpecsEditor({ specs, onChange }) {
   const [newKey, setNewKey] = useState('');
-  const [newVal, setNewVal] = useState('');
+  const [newValue, setNewValue] = useState('');
 
   const addSpec = () => {
-    if (!newKey.trim()) return;
-    onChange({ ...specs, [newKey.trim()]: newVal });
+    const key = newKey.trim();
+    if (!key) return;
+    onChange({ ...specs, [key]: newValue.trim() });
     setNewKey('');
-    setNewVal('');
+    setNewValue('');
   };
 
   const removeSpec = (key) => {
@@ -31,303 +72,377 @@ function SpecsEditor({ specs, onChange }) {
     onChange(updated);
   };
 
-  const updateSpec = (key, val) => {
-    onChange({ ...specs, [key]: val });
-  };
-
   return (
     <div className="space-y-2">
-      <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
-        {Object.entries(specs).map(([key, val]) => (
-          <div key={key} className="flex gap-2 items-center">
+      <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
+        {Object.entries(specs).map(([key, value]) => (
+          <div key={key} className="flex items-center gap-2">
+            <input value={key} disabled className={`${textField} flex-1 opacity-70`} />
             <input
-              value={key}
-              disabled
-              className="flex-1 bg-slate-700/50 border border-slate-600 rounded-lg px-3 py-1.5 text-sm text-slate-300"
-            />
-            <input
-              value={val}
-              onChange={(e) => updateSpec(key, e.target.value)}
-              className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-500"
+              value={value}
+              onChange={(event) => onChange({ ...specs, [key]: event.target.value })}
+              aria-label={`${key} value`}
+              className={`${textField} flex-1`}
             />
             <button
+              type="button"
               onClick={() => removeSpec(key)}
-              className="text-red-400 hover:text-red-300 p-1"
+              aria-label={`Remove ${key} specification`}
+              className="p-1.5 text-muted transition-colors hover:text-danger"
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" />
             </button>
           </div>
         ))}
       </div>
-      <div className="flex gap-2 mt-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
           value={newKey}
-          onChange={(e) => setNewKey(e.target.value)}
-          placeholder="Spec name"
-          className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-500"
+          onChange={(event) => setNewKey(event.target.value)}
+          placeholder="Spec name (e.g. wingspan)"
+          aria-label="New specification name"
+          className={`${textField} flex-1`}
         />
         <input
-          value={newVal}
-          onChange={(e) => setNewVal(e.target.value)}
+          value={newValue}
+          onChange={(event) => setNewValue(event.target.value)}
           placeholder="Value"
-          className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-500"
+          aria-label="New specification value"
+          className={`${textField} flex-1`}
         />
-        <button
-          onClick={addSpec}
-          className="bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 rounded-lg text-sm"
-        >
+        <Button type="button" variant="outline" size="sm" onClick={addSpec}>
           Add
-        </button>
+        </Button>
       </div>
     </div>
   );
 }
 
 function ProductForm({ product, onSave, onCancel, saving }) {
-  const [form, setForm] = useState(product);
+  const [form, setForm] = useState({
+    ...product,
+    slug: product.slug || slugify(product.name || ''),
+    images: product.images?.length ? product.images : [''],
+  });
 
-  const setField = (field, val) => setForm(f => ({ ...f, [field]: val }));
-  const setImage = (i, val) => {
-    const imgs = [...form.images];
-    imgs[i] = val;
-    setField('images', imgs);
+  const setField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+
+  const setImage = (index, value) => {
+    const images = [...form.images];
+    images[index] = value;
+    setField('images', images);
   };
-  const addImageField = () => setField('images', [...form.images, '']);
-  const removeImage = (i) => setField('images', form.images.filter((_, idx) => idx !== i));
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = (event) => {
+    event.preventDefault();
     onSave({
       ...form,
-      price: Number(form.price),
-      images: form.images.filter(Boolean),
+      name: form.name.trim(),
+      slug: form.slug.trim() || slugify(form.name),
+      brand: form.brand.trim(),
+      price: form.price === '' ? null : Number(form.price),
+      images: form.images.map((image) => image.trim()).filter(Boolean),
     });
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
         <div className="md:col-span-2">
-          <label className="text-slate-300 text-sm mb-1 block">Product Name *</label>
-          <input
+          <Input
+            label="Product name *"
             value={form.name}
-            onChange={(e) => setField('name', e.target.value)}
+            onChange={(event) => {
+              const name = event.target.value;
+              setForm((current) => ({
+                ...current,
+                name,
+                slug:
+                  current.slug && current.slug !== slugify(current.name) ? current.slug : slugify(name),
+              }));
+            }}
             required
-            className="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-500"
             placeholder="e.g. FMS 1220mm Ranger V3"
           />
         </div>
 
-        <div>
-          <label className="text-slate-300 text-sm mb-1 block">Category *</label>
-          <select
-            value={form.category}
-            onChange={(e) => setField('category', e.target.value)}
-            className="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-500"
-          >
-            {CATEGORIES.map(c => (
-              <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
-            ))}
-          </select>
-        </div>
+        <Input
+          label="Slug"
+          value={form.slug}
+          onChange={(event) => setField('slug', event.target.value)}
+          hint="Used in the product URL. Leave blank to generate from the name."
+          placeholder="fms-1220mm-ranger-v3"
+        />
 
-        <div>
-          <label className="text-slate-300 text-sm mb-1 block">Price (₹) *</label>
-          <input
-            type="number"
-            value={form.price}
-            onChange={(e) => setField('price', e.target.value)}
-            required
-            min="0"
-            className="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-500"
-            placeholder="e.g. 21999"
-          />
-        </div>
+        <Input
+          label="Brand"
+          value={form.brand}
+          onChange={(event) => setField('brand', event.target.value)}
+          placeholder="e.g. FMS"
+        />
+
+        <Select
+          label="Category *"
+          value={form.category}
+          onChange={(event) => setField('category', event.target.value)}
+        >
+          {CATEGORIES.map((category) => (
+            <option key={category.value} value={category.value}>
+              {category.label}
+            </option>
+          ))}
+        </Select>
+
+        <Select
+          label="Build type"
+          value={form.buildType}
+          onChange={(event) => setField('buildType', event.target.value)}
+        >
+          {BUILD_TYPES.map((build) => (
+            <option key={build.value} value={build.value}>
+              {build.label}
+            </option>
+          ))}
+        </Select>
+
+        <Input
+          label="Price (₹)"
+          type="number"
+          min="0"
+          value={form.price}
+          onChange={(event) => setField('price', event.target.value)}
+          hint="Leave blank for out-of-stock models without a listed price."
+          placeholder="e.g. 21999"
+        />
+
+        <Select
+          label="Availability"
+          value={form.availability}
+          onChange={(event) => setField('availability', event.target.value)}
+        >
+          {AVAILABILITY.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
 
         <div className="md:col-span-2">
-          <label className="text-slate-300 text-sm mb-1 block">Description</label>
-          <textarea
+          <Textarea
+            label="Description"
             value={form.description}
-            onChange={(e) => setField('description', e.target.value)}
-            rows={2}
-            className="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-500 resize-none"
-            placeholder="Optional product description..."
+            onChange={(event) => setField('description', event.target.value)}
+            rows={3}
+            placeholder="Short description shown on the product page…"
           />
         </div>
       </div>
 
-      {/* Image URLs */}
+      <label className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3">
+        <input
+          type="checkbox"
+          checked={Boolean(form.featured)}
+          onChange={(event) => setField('featured', event.target.checked)}
+          className="h-4 w-4 accent-secondary"
+        />
+        <span className="text-sm text-ink">Feature this model on the homepage</span>
+      </label>
+
       <div>
-        <label className="text-slate-300 text-sm mb-2 block">Product Images (URLs)</label>
+        <p className="mb-2 text-sm font-semibold text-ink">Product images</p>
         <div className="space-y-2">
-          {form.images.map((img, i) => (
-            <div key={i} className="flex gap-2">
+          {form.images.map((image, index) => (
+            <div key={index} className="flex gap-2">
               <input
-                value={img}
-                onChange={(e) => setImage(i, e.target.value)}
-                className="flex-1 bg-slate-800 border border-slate-600 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-cyan-500"
-                placeholder="https://..."
+                value={image}
+                onChange={(event) => setImage(index, event.target.value)}
+                aria-label={`Image URL ${index + 1}`}
+                className={`${textField} flex-1`}
+                placeholder="/src/assets/model.jpg or https://…"
               />
               {form.images.length > 1 && (
-                <button type="button" onClick={() => removeImage(i)} className="text-red-400 hover:text-red-300 px-2">
-                  <X className="w-4 h-4" />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setField(
+                      'images',
+                      form.images.filter((_, imageIndex) => imageIndex !== index),
+                    )
+                  }
+                  aria-label={`Remove image ${index + 1}`}
+                  className="px-2 text-muted transition-colors hover:text-danger"
+                >
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
           ))}
           <button
             type="button"
-            onClick={addImageField}
-            className="text-cyan-400 hover:text-cyan-300 text-sm flex items-center gap-1"
+            onClick={() => setField('images', [...form.images, ''])}
+            className="flex items-center gap-1 text-sm font-semibold text-secondary hover:text-ink"
           >
-            <Plus className="w-3 h-3" /> Add another image
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add another image
           </button>
         </div>
       </div>
 
-      {/* Specs */}
       <div>
-        <label className="text-slate-300 text-sm mb-2 block">Technical Specifications</label>
-        <SpecsEditor specs={form.specs} onChange={(s) => setField('specs', s)} />
+        <p className="mb-2 text-sm font-semibold text-ink">Technical specifications</p>
+        <SpecsEditor specs={form.specs} onChange={(specs) => setField('specs', specs)} />
       </div>
 
       <div className="flex gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex items-center gap-2 bg-linear-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white px-6 py-2.5 rounded-xl font-semibold transition-all disabled:opacity-60"
-        >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-          {saving ? 'Saving...' : 'Save Product'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-6 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-semibold transition-all"
-        >
+        <Button type="submit" loading={saving}>
+          {!saving && <Check className="h-4 w-4" aria-hidden="true" />}
+          {saving ? 'Saving…' : 'Save product'}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );
 }
 
+function isMissingColumn(error) {
+  return /column .* does not exist|schema cache|could not find the .* column/i.test(error?.message ?? '');
+}
+
 export default function ProductsTab() {
   const [products, setProducts] = useState([]);
-  const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(isSupabaseConfigured);
   const [saving, setSaving] = useState(false);
-  const [editing, setEditing] = useState(null); // product id or 'new'
+  const [editing, setEditing] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
   const [toast, setToast] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
-  const showToast = (msg, type = 'success') => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    window.setTimeout(() => setToast(null), 3500);
   };
 
-  const loadProducts = async () => {
+  const loadProducts = useCallback(async () => {
+    if (!isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
-    const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
-    if (!error) setProducts(data || []);
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      setLoadError(error.message);
+    } else {
+      setProducts(data ?? []);
+      setLoadError('');
+    }
     setLoading(false);
-    setLoaded(true);
-  };
+  }, []);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
 
   if (!isSupabaseConfigured) {
     return <SupabaseNotice />;
   }
 
-  if (!loaded) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 gap-4">
-        <Package className="w-12 h-12 text-slate-500" />
-        <p className="text-slate-400">Click below to load products from database</p>
-        <button
-          onClick={loadProducts}
-          className="bg-linear-to-r from-cyan-500 to-blue-600 text-white px-6 py-2.5 rounded-xl font-semibold"
-        >
-          Load Products
-        </button>
-      </div>
-    );
-  }
-
   const handleSave = async (form) => {
     setSaving(true);
-    try {
-      const payload = {
-        name: form.name,
-        category: form.category,
-        price: form.price,
-        images: form.images,
-        description: form.description,
-        specs: form.specs,
-      };
+    const extendedPayload = {
+      name: form.name,
+      slug: form.slug,
+      brand: form.brand || null,
+      category: form.category,
+      price: form.price,
+      build_type: form.buildType || null,
+      availability: form.availability,
+      featured: Boolean(form.featured),
+      images: form.images,
+      description: form.description,
+      specs: form.specs,
+    };
+    const basePayload = {
+      name: form.name,
+      category: form.category,
+      price: form.price,
+      images: form.images,
+      description: form.description,
+      specs: form.specs,
+    };
 
-      if (editing === 'new') {
-        const { error } = await supabase.from('products').insert([payload]);
-        if (error) throw error;
-        showToast('Product added successfully!');
-      } else {
-        const { error } = await supabase.from('products').update(payload).eq('id', editing);
-        if (error) throw error;
-        showToast('Product updated successfully!');
+    try {
+      const run = async (payload) =>
+        editing === 'new'
+          ? supabase.from('products').insert([payload])
+          : supabase.from('products').update(payload).eq('id', editing);
+
+      let { error } = await run(extendedPayload);
+      if (error && isMissingColumn(error)) {
+        ({ error } = await run(basePayload));
+        if (!error) {
+          showToast('Saved with the base schema. Run SUPABASE_SETUP.sql to enable the new fields.', 'error');
+        }
       }
+
+      if (error) throw error;
+      showToast(editing === 'new' ? 'Product added.' : 'Product updated.');
       setEditing(null);
       loadProducts();
-    } catch (err) {
-      showToast(err.message, 'error');
+    } catch (error) {
+      showToast(error.message, 'error');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const handleDelete = async (id, name) => {
-    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
     const { error } = await supabase.from('products').delete().eq('id', id);
     if (error) {
       showToast(error.message, 'error');
-    } else {
-      showToast('Product deleted.');
-      loadProducts();
+      return;
     }
+    showToast('Product deleted.');
+    loadProducts();
   };
 
-  const productBeingEdited = editing === 'new'
-    ? { ...emptyProduct }
-    : products.find(p => p.id === editing)
-      ? { ...products.find(p => p.id === editing), images: products.find(p => p.id === editing).images || [''] }
-      : null;
+  const productBeingEdited =
+    editing === 'new'
+      ? { ...emptyProduct, images: [''] }
+      : products.find((product) => product.id === editing) ?? null;
 
   return (
     <div className="space-y-6">
-      {/* Toast */}
-      {toast && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl shadow-2xl text-sm font-medium transition-all ${
-          toast.type === 'error' ? 'bg-red-500 text-white' : 'bg-green-500 text-white'
-        }`}>
-          {toast.msg}
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-semibold text-ink">Products</h2>
+          <p className="text-sm text-muted">
+            {loading ? 'Loading…' : `${products.length} models in the database`}
+          </p>
+        </div>
+        <Button onClick={() => setEditing('new')}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> Add product
+        </Button>
+      </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+          Could not load products: {loadError}
         </div>
       )}
 
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-white">Products</h2>
-          <p className="text-slate-400 text-sm">{products.length} products in database</p>
-        </div>
-        <button
-          onClick={() => setEditing('new')}
-          className="flex items-center gap-2 bg-linear-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold transition-all shadow-lg shadow-cyan-500/20"
-        >
-          <Plus className="w-4 h-4" /> Add Product
-        </button>
-      </div>
-
-      {/* Add / Edit Form */}
       {editing && productBeingEdited && (
-        <div className="bg-slate-800/60 border border-cyan-500/30 rounded-2xl p-6">
-          <h3 className="text-white font-semibold text-lg mb-5">
-            {editing === 'new' ? '➕ New Product' : '✏️ Edit Product'}
+        <div className="rounded-panel border border-accent/30 bg-surface p-5 md:p-6">
+          <h3 className="mb-5 font-display text-xl font-semibold text-ink">
+            {editing === 'new' ? 'New product' : 'Edit product'}
           </h3>
           <ProductForm
             product={productBeingEdited}
@@ -338,70 +453,92 @@ export default function ProductsTab() {
         </div>
       )}
 
-      {/* Products List */}
-      {loading ? (
+      {loading && products.length === 0 ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+          <Loader2 className="h-7 w-7 animate-spin text-accent-text" aria-label="Loading products" />
         </div>
       ) : products.length === 0 ? (
-        <div className="text-center py-16 text-slate-500">
-          <Package className="w-10 h-10 mx-auto mb-3 opacity-40" />
-          <p>No products yet. Add your first product above.</p>
+        <div className="rounded-panel border border-dashed border-line py-16 text-center text-muted">
+          <Package className="mx-auto mb-3 h-9 w-9 opacity-50" aria-hidden="true" />
+          <p>No products yet. Add your first model above.</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {products.map(product => (
-            <div key={product.id} className="bg-slate-800/40 border border-slate-700/50 rounded-2xl overflow-hidden">
+          {products.map((product) => (
+            <div key={product.id} className="overflow-hidden rounded-2xl border border-line bg-surface">
               <div className="flex items-center gap-4 p-4">
-                {/* Thumbnail */}
-                <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-700 shrink-0">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-surface-2">
                   {product.images?.[0] ? (
-                    <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
+                    <img
+                      src={product.images[0]}
+                      alt={product.name}
+                      className="h-full w-full object-contain p-1"
+                    />
                   ) : (
-                    <Package className="w-6 h-6 m-4 text-slate-500" />
+                    <Package className="m-4 h-6 w-6 text-muted" aria-hidden="true" />
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-white font-medium truncate">{product.name}</p>
-                  <div className="flex items-center gap-3 mt-1">
-                    <span className="text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full capitalize">{product.category}</span>
-                    <span className="text-cyan-400 font-semibold text-sm">₹{product.price?.toLocaleString()}</span>
-                    <span className="text-slate-500 text-xs">{product.images?.length || 0} images</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-ink">{product.name}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="rounded-full bg-secondary/10 px-2 py-0.5 font-medium capitalize text-secondary">
+                      {product.category || 'uncategorised'}
+                    </span>
+                    <span className="font-semibold text-accent-text">
+                      {typeof product.price === 'number'
+                        ? `₹${product.price.toLocaleString('en-IN')}`
+                        : 'Price on request'}
+                    </span>
+                    {product.availability === 'out_of_stock' && (
+                      <span className="text-danger">Out of stock</span>
+                    )}
+                    <span className="text-muted">{product.images?.length || 0} images</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
                   <button
+                    type="button"
                     onClick={() => setExpandedId(expandedId === product.id ? null : product.id)}
-                    className="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-700/50 transition-all"
+                    aria-label={expandedId === product.id ? 'Hide details' : 'Show details'}
+                    className="rounded-lg p-2 text-muted transition-colors hover:bg-surface-2 hover:text-ink"
                   >
-                    {expandedId === product.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    {expandedId === product.id ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
                   </button>
                   <button
+                    type="button"
                     onClick={() => setEditing(product.id)}
-                    className="text-cyan-400 hover:text-cyan-300 p-2 rounded-lg hover:bg-slate-700/50 transition-all"
+                    aria-label={`Edit ${product.name}`}
+                    className="rounded-lg p-2 text-secondary transition-colors hover:bg-surface-2"
                   >
-                    <Pencil className="w-4 h-4" />
+                    <Pencil className="h-4 w-4" />
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleDelete(product.id, product.name)}
-                    className="text-red-400 hover:text-red-300 p-2 rounded-lg hover:bg-slate-700/50 transition-all"
+                    aria-label={`Delete ${product.name}`}
+                    className="rounded-lg p-2 text-danger transition-colors hover:bg-danger/10"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Expanded specs */}
               {expandedId === product.id && (
-                <div className="border-t border-slate-700/50 px-4 py-3 bg-slate-900/30">
+                <div className="border-t border-line bg-surface-2/50 px-4 py-3">
                   {product.description && (
-                    <p className="text-slate-400 text-sm mb-3">{product.description}</p>
+                    <p className="mb-3 text-sm text-muted">{product.description}</p>
                   )}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                    {Object.entries(product.specs || {}).map(([k, v]) => (
-                      <div key={k} className="bg-slate-800 rounded-lg px-3 py-2">
-                        <p className="text-slate-500 text-xs capitalize">{k.replace(/([A-Z])/g, ' $1')}</p>
-                        <p className="text-slate-200 text-sm font-medium">{v}</p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+                    {Object.entries(product.specs || {}).map(([key, value]) => (
+                      <div key={key} className="rounded-lg bg-surface px-3 py-2">
+                        <p className="text-[10px] uppercase tracking-wide text-muted">
+                          {key.replace(/([A-Z])/g, ' $1')}
+                        </p>
+                        <p className="text-sm font-medium text-ink">{value}</p>
                       </div>
                     ))}
                   </div>
