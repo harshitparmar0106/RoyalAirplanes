@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import SupabaseNotice from './SupabaseNotice';
 import { Plus, Trash2, Loader2, SlidersHorizontal, GripVertical } from 'lucide-react';
 
 export default function SliderTab() {
@@ -54,6 +55,10 @@ export default function SliderTab() {
     await supabase.from('slider_images').update({ sort_order: a.sort_order }).eq('id', b.id);
     load();
   };
+
+  if (!isSupabaseConfigured) {
+    return <SupabaseNotice />;
+  }
 
   if (!loaded) return (
     <div className="flex flex-col items-center justify-center py-20 gap-4">

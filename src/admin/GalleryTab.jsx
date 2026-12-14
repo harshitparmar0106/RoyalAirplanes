@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import SupabaseNotice from './SupabaseNotice';
 import { Plus, Pencil, Trash2, X, Check, Loader2, Image } from 'lucide-react';
 
 const emptyItem = { title: '', description: '', image: '', sort_order: 0 };
@@ -108,6 +109,10 @@ export default function GalleryTab() {
     showToast('Deleted.');
     load();
   };
+
+  if (!isSupabaseConfigured) {
+    return <SupabaseNotice />;
+  }
 
   if (!loaded) return (
     <div className="flex flex-col items-center justify-center py-20 gap-4">

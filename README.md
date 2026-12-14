@@ -1,5 +1,21 @@
 # React + Vite
 
+## Environment setup
+
+Copy `.env.example` to `.env.local` and fill in your Supabase project values:
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Description |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Supabase project URL (Project Settings → API) |
+| `VITE_SUPABASE_ANON_KEY` | Supabase anon/public key |
+| `VITE_ADMIN_PASSWORD` | Password for the `/admin` panel |
+
+Without the Supabase variables, the public site falls back to the bundled static content and the admin panel shows a configuration notice instead of crashing. Restart the dev server after changing `.env.local`.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

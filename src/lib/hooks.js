@@ -1,11 +1,6 @@
 import { useState, useEffect } from 'react';
-import { supabase } from './supabase';
+import { supabase, isSupabaseConfigured } from './supabase';
 import { products as staticProducts, galleryData as staticGallery, sliderImages as staticSlider } from '../assets/data.js';
-
-// Check if Supabase is configured
-const isSupabaseConfigured = () => {
-  return import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY;
-};
 
 export function useProducts() {
   const [products, setProducts] = useState([]);
@@ -17,7 +12,7 @@ export function useProducts() {
   }, []);
 
   async function fetchProducts() {
-    if (!isSupabaseConfigured()) {
+    if (!isSupabaseConfigured) {
       setProducts(staticProducts);
       setLoading(false);
       return;
@@ -60,7 +55,7 @@ export function useGallery() {
   }, []);
 
   async function fetchGallery() {
-    if (!isSupabaseConfigured()) {
+    if (!isSupabaseConfigured) {
       setGallery(staticGallery);
       setLoading(false);
       return;
@@ -92,7 +87,7 @@ export function useSliderImages() {
   }, []);
 
   async function fetchSlider() {
-    if (!isSupabaseConfigured()) {
+    if (!isSupabaseConfigured) {
       setSliderImages(staticSlider);
       setLoading(false);
       return;

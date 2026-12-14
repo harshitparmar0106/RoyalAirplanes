@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import SupabaseNotice from './SupabaseNotice';
 import { Plus, Pencil, Trash2, X, Check, Loader2, Package, ChevronDown, ChevronUp } from 'lucide-react';
 
 const CATEGORIES = ['airplane', 'helicopter', 'jet', 'glider', 'accessories'];
@@ -232,6 +233,10 @@ export default function ProductsTab() {
     setLoading(false);
     setLoaded(true);
   };
+
+  if (!isSupabaseConfigured) {
+    return <SupabaseNotice />;
+  }
 
   if (!loaded) {
     return (

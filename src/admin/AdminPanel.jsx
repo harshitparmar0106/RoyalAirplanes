@@ -3,6 +3,8 @@ import { Package, Image, SlidersHorizontal, LogOut, Plane, LayoutDashboard, Exte
 import ProductsTab from './ProductsTab';
 import GalleryTab from './GalleryTab';
 import SliderTab from './SliderTab';
+import SupabaseNotice from './SupabaseNotice';
+import { isSupabaseConfigured } from '../lib/supabase';
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -14,6 +16,8 @@ const TABS = [
 function Dashboard() {
   return (
     <div className="space-y-8">
+      {!isSupabaseConfigured && <SupabaseNotice />}
+
       <div>
         <h2 className="text-2xl font-bold text-white mb-1">Welcome back 👋</h2>
         <p className="text-slate-400">Manage your Royal Airplanes content from here.</p>
@@ -58,8 +62,8 @@ function Dashboard() {
           <div className="flex gap-3">
             <div className="w-6 h-6 rounded-full bg-cyan-500 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</div>
             <div>
-              <p className="text-white font-medium">Add environment variables to Vercel</p>
-              <p className="text-slate-400 mt-0.5">In your Vercel project settings → Environment Variables, add:</p>
+              <p className="text-white font-medium">Add environment variables</p>
+              <p className="text-slate-400 mt-0.5">Create a <code className="bg-slate-700 px-1.5 py-0.5 rounded text-cyan-300">.env.local</code> file in the project root (or use your Vercel project settings → Environment Variables) and add:</p>
               <div className="mt-2 space-y-1 font-mono text-xs">
                 <div className="bg-slate-900 rounded-lg px-3 py-2 text-cyan-300">VITE_SUPABASE_URL = https://your-project.supabase.co</div>
                 <div className="bg-slate-900 rounded-lg px-3 py-2 text-cyan-300">VITE_SUPABASE_ANON_KEY = your-anon-key</div>
